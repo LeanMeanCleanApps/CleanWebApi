@@ -35,6 +35,9 @@ public static class ProgramExtensions
 {
     public static WebApplicationBuilder ConfigureBuilder(this WebApplicationBuilder builder)
     {
+        // Before anything else, so a deployed copy with no authentication never gets as far as listening.
+        DeploymentGuard.EnsureSafeToStart(builder.Environment, builder.Configuration);
+
         #region Controllers
 
         _ = builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.UseApiDefaults());
