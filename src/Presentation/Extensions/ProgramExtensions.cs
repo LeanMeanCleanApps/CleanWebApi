@@ -1,7 +1,6 @@
 namespace CleanWebApi.Presentation.Extensions;
 
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using Application;
 using Application.Common.Telemetry;
 using Application.Versions.Entities;
@@ -25,7 +24,11 @@ using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+#if includeRateLimiting
+using RateLimiting;
+#endif
 using Scalar.AspNetCore;
+using Security;
 using Serialization;
 using Serilog;
 using Telemetry;
@@ -35,6 +38,9 @@ public static class ProgramExtensions
 {
     public static WebApplicationBuilder ConfigureBuilder(this WebApplicationBuilder builder)
     {
+        // Before anything else, so a deployed copy with no authentication never gets as far as listening.
+        DeploymentGuard.EnsureSafeToStart(builder.Environment, builder.Configuration);
+
         #region Controllers
 
         _ = builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.UseApiDefaults());
@@ -44,7 +50,8 @@ public static class ProgramExtensions
         #region Telemetry
 
         var assembly = typeof(ProgramExtensions).Assembly;
-        var telemetry = TelemetrySettings.FromConfiguration(builder.Configuration, builder.Environment.EnvironmentName, assembly);
+        var version = VersionInfo.FromAssembly(assembly);
+        var telemetry = TelemetrySettings.FromConfiguration(builder.Configuration, builder.Environment.EnvironmentName, version);
 
         var openTelemetry = builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddAttributes(telemetry.ResourceAttributes))
@@ -88,10 +95,10 @@ public static class ProgramExtensions
             _ = loggerConfiguration.ReadFrom.Configuration(configuration)
                 .Enrich.WithProperty(
                     "AssemblyVersion",
-                    assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version)
+                    version.FileVersion)
                 .Enrich.WithProperty(
                     "AssemblyInformationalVersion",
-                    assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+                    version.InformationalVersion);
 
             // Logs leave over OTLP too, carrying the trace and span IDs of whatever was running when they were written.
             if (telemetry.Enabled)
@@ -145,7 +152,9 @@ public static class ProgramExtensions
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
-                    options.Authority = authentication.Authority;
+                    // With dotnet user-jwts set up, there's no authority to ask: the tool has put the issuer, audiences
+                    // and signing key in the settings, and the handler reads them from Authentication:Schemes:Bearer.
+                    options.Authority = authentication.HasAuthority ? authentication.Authority : null;
                     options.Audience = authentication.Audience;
                     options.MapInboundClaims = false;
                 });
@@ -168,12 +177,20 @@ public static class ProgramExtensions
 
         #endregion Errors
 
+#if includeRateLimiting
+        #region Rate Limiting
+
+        _ = builder.Services.AddRateLimiting(builder.Configuration);
+
+        #endregion Rate Limiting
+
+#endif
         #region Project Dependencies
 
         _ = builder.Services.AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped);
         _ = builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("MovieReviews"));
         _ = builder.Services.AddApplication();
-        _ = builder.Services.AddSingleton(VersionInfo.FromAssembly(typeof(ProgramExtensions).Assembly));
+        _ = builder.Services.AddSingleton(version);
         _ = builder.Services.AddHealthChecks().AddInfrastructureHealthChecks("ready");
 
         #endregion Project Dependencies
@@ -191,8 +208,10 @@ public static class ProgramExtensions
 
         #region Security
 
-        // HSTS tells browsers to only use HTTPS from then on, so it's left off for local runs.
-        if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("local"))
+        _ = app.UseSecurityHeaders();
+
+        // HSTS tells browsers to only use HTTPS from then on, so it's left off in Development.
+        if (!app.Environment.IsDevelopment())
         {
             _ = app.UseHsts();
         }
@@ -215,6 +234,16 @@ public static class ProgramExtensions
 
         #endregion Errors
 
+#if includeRateLimiting
+        #region Rate Limiting
+
+        // After the error handlers, so a 429 gets the same body as any other error, and before authentication, so a
+        // client over its limit is turned away before its token is checked.
+        _ = app.UseRateLimiting(app.Configuration);
+
+        #endregion Rate Limiting
+
+#endif
 #if includeAuth
         #region Authentication
 
