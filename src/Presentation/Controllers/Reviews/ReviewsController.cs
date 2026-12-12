@@ -1,8 +1,14 @@
 namespace CleanWebApi.Presentation.Controllers.Reviews;
 
 using Application.Common.Paging;
+#if includeAuth
+using Authentication;
+#endif
 using Common;
 using Mediator;
+#if includeAuth
+using Microsoft.AspNetCore.Authorization;
+#endif
 using Microsoft.AspNetCore.Mvc;
 using Requests;
 using Commands = Application.Reviews.Commands;
@@ -107,6 +113,9 @@ public class ReviewsController(ISender sender) : ApiControllerBase(sender)
     /// <response code="404">The author or the movie does not exist.</response>
     /// <response code="500">An unexpected error occurred.</response>
     [HttpPost]
+#if includeAuth
+    [Authorize(Policy = AuthorizationPolicies.WriteReviews)]
+#endif
     [EndpointName(nameof(CreateReview))]
     [ProducesResponseType(typeof(Entities.Review), StatusCodes.Status201Created, "application/json")]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -143,6 +152,9 @@ public class ReviewsController(ISender sender) : ApiControllerBase(sender)
     /// <response code="404">No Review exists with the specified Id.</response>
     /// <response code="500">An unexpected error occurred.</response>
     [HttpDelete("{id:guid}")]
+#if includeAuth
+    [Authorize(Policy = AuthorizationPolicies.WriteReviews)]
+#endif
     [EndpointName(nameof(DeleteReview))]
     [ProducesResponseType(typeof(void), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -176,6 +188,9 @@ public class ReviewsController(ISender sender) : ApiControllerBase(sender)
     /// <response code="404">No Review exists with the specified Id.</response>
     /// <response code="500">An unexpected error occurred.</response>
     [HttpPut("{id:guid}")]
+#if includeAuth
+    [Authorize(Policy = AuthorizationPolicies.WriteReviews)]
+#endif
     [EndpointName(nameof(UpdateReview))]
     [ProducesResponseType(typeof(void), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
