@@ -1,6 +1,6 @@
 ---
 name: expose-a-use-case
-description: How to put an Application use case on a Web API controller action - controllers on ApiControllerBase, the injected ISender, ActionResult return types, ProducesResponseType metadata, XML docs for Scalar and integration tests. Use when adding or changing an action in this Web API.
+description: "Use when adding or changing a controller action: putting a use case on it with ActionResult, ProducesResponseType and XML docs."
 metadata:
   scope: presentation
 ---

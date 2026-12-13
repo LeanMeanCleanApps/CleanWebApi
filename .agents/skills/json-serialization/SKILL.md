@@ -1,6 +1,6 @@
 ---
 name: json-serialization
-description: How this Web API reads and writes JSON with System.Text.Json - the one set of options in UseApiDefaults, applied to both the controllers and the HTTP JSON options, and how tests use the same options. Use when adding a request or response type, changing how JSON looks, or when a value serialises differently than expected.
+description: "Use when adding a request or response type, or changing how JSON looks: UseApiDefaults for controllers and HTTP JSON."
 metadata:
   scope: presentation
 ---
