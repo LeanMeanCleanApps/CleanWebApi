@@ -31,28 +31,14 @@ Controllers live in `src/Presentation/Controllers/<Feature>/<Feature>Controller.
 
 ## Example
 
-```csharp
-// src/Presentation/Controllers/Reviews/ReviewsController.cs
-[HttpPost]
-[EndpointName(nameof(CreateReview))]
-[ProducesResponseType(typeof(Entities.Review), StatusCodes.Status201Created, "application/json")]
-[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
-[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/problem+json")]
-[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError, "application/problem+json")]
-public async Task<ActionResult<Entities.Review>> CreateReview(CreateReviewRequest request, CancellationToken cancellationToken)
-{
-    var command = new Commands.CreateReview.CreateReviewCommand
-    {
-        AuthorId = request.AuthorId,
-        MovieId = request.MovieId,
-        Stars = request.Stars
-    };
+Pattern first: an action takes the request model and the `CancellationToken`, builds the command or query, sends it, and returns an `ActionResult`. It has no logic of its own.
 
-    var response = await this.Sender.Send(command, cancellationToken);
+The paths below are in the sample movies, authors and reviews. Once you've replaced those with your own, copy the nearest file of yours that does the same job.
 
-    return this.CreatedAtAction(nameof(this.GetReviewById), new { id = response.Id }, response);
-}
-```
+| What | Where |
+| --- | --- |
+| A create that returns `201` with a location | `CreateReview` in `src/Presentation/Controllers/Reviews/ReviewsController.cs` |
+| A read, an update and a delete | The other actions in the same controller |
 
 ## Don't
 
