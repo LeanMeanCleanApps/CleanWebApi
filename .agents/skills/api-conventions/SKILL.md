@@ -19,7 +19,7 @@ metadata:
 | Delete | `DELETE {id}` returns `204` |
 | Invalid input | `400` with validation problem details (errors grouped by property, or by JSON path when the body can't be read) |
 | Not found | `404` problem details with a readable `detail` |
-| Unexpected | `500` problem details with no internals. `ApplicationExceptionHandler` logs the exception as `Error` (`serilog`) |
+| Unexpected | `500` problem details with no internals. `ApplicationExceptionHandler` logs the exception as `Error` (`logging-and-telemetry`) |
 | JSON | camelCase names, enums as camelCase strings, nulls left out, numbers strict (no numbers as strings) |
 | Auth | In a solution created with `--include-auth`, `ApiControllerBase` has `[Authorize]` and only health, the OpenAPI document and Scalar are anonymous (`optional-token-auth`). Without it, nothing asks for authorization |
 | Tags | One OpenAPI tag per resource, taken from the controller name |
