@@ -1,6 +1,6 @@
 ---
 name: presentation-integration-tests
-description: How this Web API is tested end to end with WebApplicationFactory - the WebApiApplication host, a private database per test class, overriding settings and services, the JSON helper, asserting problem details, and testing with authentication on and off. Use when writing or fixing a test in tests/Presentation.Tests.Integration.
+description: "Use whenever a controller action is added or changed: end-to-end tests that send real HTTP requests through WebApiApplication."
 metadata:
   scope: presentation
 ---
